@@ -109,6 +109,8 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 7
+          # APKs are already compressed ZIP containers; skip pointless recompression.
+          compression-level: 0
 
   publish-debug-release:
     name: Publish combined debug APK release
