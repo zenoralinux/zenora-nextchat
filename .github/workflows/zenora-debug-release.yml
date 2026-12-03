@@ -22,9 +22,15 @@ concurrency:
 jobs:
   build-debug-apks:
     name: Build ${{ matrix.flavor }} Debug APK
-    # A same-repository PR is already built by its branch push. Only build PRs
-    # from forks here, avoiding a second full build for the same commit.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # Avoid a duplicate PR build for branches that already have a push build.
+    # Other same-repository PR branches and all fork PRs still receive CI coverage.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      (
+        github.event.pull_request.head.ref != 'feat/zenora-nextchat-debug-release-20261203' &&
+        github.event.pull_request.head.ref != 'perf/zenora-nextchat-fast-debug-apk-20261204'
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
