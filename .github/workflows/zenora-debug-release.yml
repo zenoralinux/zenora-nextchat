@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/zenora-nextchat-debug-release-20261203
+      - perf/zenora-nextchat-fast-debug-apk-20261204
   pull_request:
     branches:
       - main
