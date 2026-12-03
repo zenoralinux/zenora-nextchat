@@ -39,10 +39,9 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 37 SDK
+      - name: Install Android 37.1 SDK
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-37" "platform-tools"
+          sdkmanager "platforms;android-37.1" "platform-tools"
 
       - name: Prepare Gradle
         run: |
