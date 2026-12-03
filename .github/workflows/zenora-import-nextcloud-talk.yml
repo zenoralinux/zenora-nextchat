@@ -45,14 +45,15 @@ jobs:
             --strip-components=1 \
             -C "$temp_dir/source"
 
-          # Create the import branch from the untouched Zenora repository baseline.
           git switch --create import/nextcloud-talk
-
-          # Remove the one-time bootstrap workflow before mirroring the upstream tree.
           rm -f .github/workflows/zenora-import-nextcloud-talk.yml
 
-          # Copy the complete upstream working tree, including dotfiles and license notices.
-          rsync --archive --delete --exclude='.git' "$temp_dir/source/" ./
+          # The GitHub App lacks the dedicated workflows permission, so copy all
+          # project files first and leave upstream CI workflow files for a separate step.
+          rsync --archive --delete \
+            --exclude='.git' \
+            --exclude='.github/workflows/' \
+            "$temp_dir/source/" ./
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -61,5 +62,4 @@ jobs:
           git commit -m "Import Nextcloud Talk Android at ${UPSTREAM_SHA}"
           git push origin HEAD:refs/heads/import/nextcloud-talk
 
-          # The bootstrap branch is no longer needed after the imported branch is pushed.
           git push origin --delete "$GITHUB_REF_NAME"
