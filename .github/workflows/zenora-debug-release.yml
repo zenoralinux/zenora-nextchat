@@ -1,0 +1,103 @@
+name: Zenora Nextchat Debug APK
+
+on:
+  push:
+    branches:
+      - main
+      - feat/zenora-nextchat-debug-release-20261203
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nextchat-debug-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apks:
+    name: Build Generic and Gplay debug APKs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 37 SDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37" "platform-tools"
+
+      - name: Prepare Gradle
+        run: |
+          chmod +x ./gradlew
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8' >> gradle.properties
+
+      - name: Assemble debug APKs
+        run: |
+          ./gradlew --no-daemon --stacktrace --max-workers=2 \
+            assembleGenericDebug \
+            assembleGplayDebug
+
+      - name: Collect APKs and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for flavor in generic gplay; do
+            apk="app/build/outputs/apk/\${flavor}/debug/app-\${flavor}-debug.apk"
+            if [[ ! -s "$apk" ]]; then
+              echo "::error::Expected debug APK was not produced: $apk"
+              find app/build/outputs/apk -maxdepth 4 -type f -print || true
+              exit 1
+            fi
+            cp "$apk" "dist/zenora-nextchat-\${flavor}-debug.apk"
+          done
+          (cd dist && sha256sum ./*.apk > SHA256SUMS.txt)
+          ls -lh dist
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zenora-nextchat-debug-apks-\${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish debug APK release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zenora-nextchat-debug-\${{ github.run_number }}-\${{ github.run_attempt }}
+          name: Zenora Nextchat Debug #\${{ github.run_number }}
+          prerelease: true
+          make_latest: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          body: |
+            Automated debug build of Nextcloud Talk Android for Zenora Nextchat.
+
+            - Source: \`nextcloud/talk-android\`
+            - Source branch: \`master\`
+            - Build commit: \`\${{ github.sha }}\`
+            - Variants: Generic Debug and Gplay Debug
+            - These are unsigned-by-release-key debug builds, intended for testing.
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
