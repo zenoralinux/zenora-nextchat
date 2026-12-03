@@ -6,6 +6,17 @@
  * SPDX-FileCopyrightText: 2022 Tim Krüger <t@timkrueger.me>
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
+// Keep plugin resolution on the same Maven Central mirror used by the buildscript.
+// Maven Central can rate-limit hosted CI runners (HTTP 429).
+pluginManagement {
+    repositories {
+        google()
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 include ':app'
 
 //// uncomment to use local build of common-ui
